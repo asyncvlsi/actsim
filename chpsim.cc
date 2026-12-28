@@ -1809,6 +1809,7 @@ int ChpSim::varSend (int pc, int wakeup, int id, int off, int flavor,
 	fprintf (stderr, "<>");
       }
       fprintf (stderr, "\n");
+      fatal_error ("Aborting; cannot proceed.");
     }
     Assert (c->send_here == 0 && c->sender_probe == 0 &&
 	    c->receiver_probe == 0,"What?");
@@ -1845,6 +1846,7 @@ int ChpSim::varSend (int pc, int wakeup, int id, int off, int flavor,
 	fprintf (stderr, "<>");
       }
       fprintf (stderr, "\n");
+      fatal_error ("Aborting; cannot proceed.");
     }
     Assert (c->send_here == 0, "What?");
     c->send_here = (pc+1);
@@ -2022,6 +2024,7 @@ int ChpSim::varRecv (int pc, int wakeup, int id, int off, int flavor,
 	fprintf (stderr, "<>");
       }
       fprintf (stderr, "\n");
+      fatal_error ("Aborting; cannot proceed.");
     }
     Assert (c->recv_here == 0, "What?");
     return 0;
