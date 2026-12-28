@@ -4561,6 +4561,116 @@ int ChpSim::chkWatchBreakPt (int type, int loff, int goff, const expr_multires& 
   }
 }
 
+void ChpSim::_zeroUsedVars (Expr *e)
+{
+  Assert (e, "What?");
+  switch (e->type) {
+  case E_TRUE:
+  case E_FALSE:
+  case E_INT:
+  case E_REAL:
+    break;
+
+    /* binary */
+  case E_AND:
+  case E_OR:
+  case E_PLUS:
+  case E_MINUS:
+  case E_MULT:
+  case E_DIV:
+  case E_MOD:
+  case E_LSL:
+  case E_LSR:
+  case E_ASR:
+  case E_XOR:
+  case E_LT:
+  case E_GT:
+  case E_LE:
+  case E_GE:
+  case E_EQ:
+  case E_NE:
+    _zeroUsedVars (e->u.e.l);
+    _zeroUsedVars (e->u.e.r);
+    break;
+
+  case E_NOT:
+  case E_COMPLEMENT:
+  case E_UMINUS:
+    _zeroUsedVars (e->u.e.l);
+    break;
+
+  case E_QUERY:
+    _zeroUsedVars (e->u.e.l);
+    _zeroUsedVars (e->u.e.r->u.e.l);
+    _zeroUsedVars (e->u.e.r->u.e.r);
+    break;
+
+  case E_COLON:
+  case E_COMMA:
+    break;
+
+  case E_CONCAT:
+    do {
+      _zeroUsedVars (e->u.e.l);
+      e = e->u.e.r;
+    } while (e);
+    break;
+
+  case E_BITFIELD:
+    _zeroUsedVars (e->u.e.l);
+    break;
+
+  case E_CHP_VARINT:
+    {
+      int off = getGlobalOffset (e->u.x.val, 1);
+      BigInt l;
+      l.setWidth (e->u.x.extra);
+      l.toStatic ();
+      _sc->setInt (off, l);
+    }
+    break;
+
+
+  case E_CHP_VARBOOL:
+  case E_CHP_VARCHAN:
+  case E_CHP_VARBOOL_DEREF:
+  case E_CHP_VARINT_DEREF:
+  case E_PROBEIN:
+  case E_PROBEOUT:
+  case E_CHP_VARSTRUCT_DEREF:
+  case E_CHP_VARSTRUCT:
+  case E_CHP_VARARRAY:
+  case E_CHP_CHANSTRUCT_REF:
+  case E_VAR:
+  case E_PROBE:
+    break;
+
+  case E_BUILTIN_BOOL:
+  case E_BUILTIN_INT:
+    _zeroUsedVars (e->u.e.l);
+    break;
+
+  case E_FUNCTION:
+    /* function is e->u.fn.s */
+    {
+      e = e->u.fn.r;
+      while (e) {
+	_zeroUsedVars (e->u.e.l);
+	e = e->u.e.r;
+      }
+    }
+    break;
+
+  case E_SELF:
+  case E_SELF_ACK:
+    break;
+
+  default:
+    fatal_error ("Unknown expression type %d\n", e->type);
+    break;
+  }
+}
+
 
 void ChpSim::_zeroStructure (struct chpsimderef *d)
 {
@@ -4663,6 +4773,9 @@ void ChpSim::_zeroAllIntsChans (ChpSimGraph *g)
 	  (e->type == E_CHP_VARSTRUCT || e->type == E_CHP_VARSTRUCT_DEREF)) {
 	_zeroStructure ((struct chpsimderef *)e->u.e.l);
       }
+      else if (e) {
+	_zeroUsedVars (e);
+      }
     }
     else {
       if (g->stmt->u.assign.is_int == 1) {
@@ -4673,6 +4786,9 @@ void ChpSim::_zeroAllIntsChans (ChpSimGraph *g)
 	v.setWidth (g->stmt->u.assign.iwidth);
 	v.toStatic();
 	_sc->setInt (off, v);
+      }
+      if (g->stmt->u.assign.e) {
+	_zeroUsedVars (g->stmt->u.assign.e);
       }
     }
     break;
@@ -4707,6 +4823,9 @@ void ChpSim::_zeroAllIntsChans (ChpSimGraph *g)
 	Expr *e = g->stmt->u.sendrecv.e;
 	if (e->type == E_CHP_VARSTRUCT || e->type == E_CHP_VARSTRUCT_DEREF) {
 	  _zeroStructure ((struct chpsimderef *)e->u.e.l);
+	}
+	else {
+	  _zeroUsedVars (e);
 	}
       }
     }

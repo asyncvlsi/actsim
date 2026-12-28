@@ -314,6 +314,7 @@ class ChpSim : public ActSimObj {
   void _initEvent ();
   void _zeroAllIntsChans (ChpSimGraph *g);
   void _zeroStructure (struct chpsimderef *d);
+  void _zeroUsedVars (Expr *e);
 
 };
 
