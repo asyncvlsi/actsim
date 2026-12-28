@@ -1398,6 +1398,8 @@ void ActSimCore::_add_all_inst (Scope *sc)
 	    iportbool++;
 	  }
 	}
+
+	Assert (ibool == ports_exist, "Consistency check failed?");
 	
 	int ichan = 0;
 	int iint = 0;
@@ -1467,9 +1469,16 @@ void ActSimCore::_add_all_inst (Scope *sc)
 	  }
 	}
 
-	for (int i=0; i < ibool/2; i++) {
+	/* reverse the ports for the bool port list first */
+	for (int i=0; i < ports_exist/2; i++) {
 	  int x = _cur_abs_port_bool[i];
-	  _cur_abs_port_bool[i] = _cur_abs_port_bool[ibool-1-i];
+	  _cur_abs_port_bool[i] = _cur_abs_port_bool[ports_exist-1-i];
+	  _cur_abs_port_bool[ports_exist-1-i] = x;
+	}
+	/* reverse the chp ports next */
+	for (int i=0; i < (ibool-ports_exist)/2; i++) {
+	  int x = _cur_abs_port_bool[ports_exist+i];
+	  _cur_abs_port_bool[ports_exist+i] = _cur_abs_port_bool[ibool-1-i];
 	  _cur_abs_port_bool[ibool-1-i] = x;
 	}
 	for (int i=0; i < iint/2; i++) {

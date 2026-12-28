@@ -1,0 +1,33 @@
+/*
+ * echo cycle | actsim mixed_port_order.act broken    should print "go seen"; warns that go is X
+ * echo cycle | actsim mixed_port_order.act ok        prints "go seen"
+ */
+defproc inverter (bool? a; bool! y) { prs { a => y- } }
+
+defproc waiter (bool? go) { bool tmp; chp { tmp+;tmp-; [go]; log("go seen") } }
+
+/* go is used by CHP only; with GATE, a and y are used by production rules */
+template<pbool GATE>
+defproc mid (bool? go; bool? a; bool! y)
+{
+  waiter w(go);
+  [ GATE -> inverter i(a, y); ]
+}
+
+template<pbool GATE>
+defproc xtest ()
+{
+  mid<GATE> m;
+  bool go = m.go;
+  chp { go := false; go := true }
+}
+
+defproc broken <: xtest<true> () { }
+defproc ok <: xtest<false> () { }
+
+
+defproc test()
+{
+  broken b;
+  ok k;
+}

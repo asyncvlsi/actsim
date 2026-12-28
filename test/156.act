@@ -1,0 +1,29 @@
+/* fills its own array, of bool or of int, then says so */
+template<pbool BOOLS>
+defproc filler (chan!(bool) done)
+{
+  bool b[32]; int<1> n[32]; int<6> i;
+  chp {
+    i := 0;
+    *[ i < 32 -> [ BOOLS -> b[i] := true [] else -> n[i] := 1 ]; i := i + 1 ];
+    done!true
+  }
+}
+
+/* nothing sets flag after the first assignment */
+template<pbool BOOLS>
+defproc xtest ()
+{
+  filler<BOOLS> f;
+  bool flag, x;
+  chp { flag := false; f.done?x; log("flag is ", flag) }
+}
+
+defproc broken <: xtest<true> () { }
+defproc ok <: xtest<false> () { }
+
+defproc test()
+{
+  broken b;
+  ok k;
+}
